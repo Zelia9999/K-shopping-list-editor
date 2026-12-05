@@ -31,6 +31,10 @@
   .pick-cat{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:700;color:var(--muted)}.pick-cat select{flex:1;min-width:0;border:1px solid var(--line);border-radius:8px;background:#fff;padding:6px 8px;font-size:12px;color:var(--ink)}
   .sheet-link{display:inline-block;margin-top:12px;font-size:13px;font-weight:800;color:var(--green)}.sheet-link[hidden]{display:none}
   @media(max-width:640px){.cat-tabs{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch}}
+  /* 瀏覽模式：沒有輸入密碼的人只能看 */
+  .viewing #addItemBtn,.viewing #resetBtn,.viewing #importBtn,.viewing #saveRateBtn,.viewing .card-edit,.viewing .tag-add,.viewing .manage-tags{display:none!important}.viewing .item-name{cursor:default}.viewing .item-name:hover{color:inherit}
+  .view-note{background:var(--blue-soft);border:1px solid #d5e0ea;color:#415a72;border-radius:12px;padding:10px 14px;font-size:13px;line-height:1.6;margin-bottom:14px}.view-note[hidden]{display:none}
+  #syncDialog .warn{margin:12px 0 0}
 </style>
 </head>
 <body>
@@ -43,6 +47,7 @@
     </div>
   </header>
   <div class="warn" id="copyNote" hidden=""></div>
+  <div class="view-note" id="viewNote" role="status" hidden=""></div>
   <div class="warn" id="storageWarn" hidden="">⚠ 這個瀏覽器目前無法保存資料（可能是無痕模式或 App 內建瀏覽器），重新整理後內容會消失。請改用 Chrome／Safari 的一般視窗開啟，或點右上角「☁ 雲端同步」把資料存到雲端。</div>
 
   <section class="view" id="shoppingView">
@@ -63,7 +68,7 @@
     <p class="hint" style="margin:0 2px 12px">上排「分類」一次看一類；下排「標籤」可複選，符合任一個就顯示。</p>
     <div class="list-head"><h2>購物品項</h2><span class="list-count" id="listCount">0 項</span></div>
     <main id="listRoot"></main>
-    <div class="footer-note">資料會自動儲存在目前瀏覽器的本機空間；連上「雲端同步」後也會存到你自己的 Google 帳號。建議定期「匯出備份」，更換瀏覽器或裝置前先匯出。<br>版本 v10<br>商品縮圖會嘗試讀取商品頁面的 Open Graph 圖片；部分網站可能限制擷取，可手動貼上圖片網址。</div>
+    <div class="footer-note">資料會自動儲存在目前瀏覽器的本機空間；連上「雲端同步」後也會存到你自己的 Google 帳號。建議定期「匯出備份」。知道網址的人都能看清單，輸入密碼才能修改。<br>版本 v11<br>商品縮圖會嘗試讀取商品頁面的 Open Graph 圖片；部分網站可能限制擷取，可手動貼上圖片網址。</div>
   </section>
 </div>
 
@@ -87,7 +92,7 @@
     <div class="modal-foot"><button type="button" class="btn ghost danger" id="deleteItemBtn" style="visibility:hidden">刪除品項</button><div class="modal-foot-right"><button type="button" class="btn" id="cancelDialog">取消</button><button type="submit" class="btn primary">儲存</button></div></div>
   </form>
 </dialog>
-<dialog id="syncDialog"><div class="modal-head"><h2>☁ 雲端同步</h2><button class="icon-btn" type="button" id="closeSyncDlg" aria-label="關閉">×</button></div><div class="modal-body"><p class="hint" style="margin:0 0 12px">連上你自己的 Google Apps Script 後，每次修改都會自動寫進 Google 試算表，手機和電腦共用同一份清單。</p><div class="field" style="margin-bottom:10px"><label for="syncUrl">網頁應用程式網址</label><input id="syncUrl" type="url" placeholder="https://script.google.com/macros/s/…/exec"></div><div class="field"><label for="syncPw">密碼（要和程式碼裡設定的一樣）</label><input id="syncPw" type="password" autocomplete="off"></div><details style="margin-top:12px"><summary class="hint" style="cursor:pointer">還沒有網址？設定步驟</summary><ol class="hint" style="padding-left:18px;margin:8px 0 0"><li>開啟你的 Google 試算表 → 擴充功能 → Apps Script。</li><li>貼上 apps-script-Code.gs 的全部內容，改掉密碼並存檔。</li><li>部署 → 新增部署作業 → 網頁應用程式；執行身分選「我」，誰可以存取選「所有人」。</li><li>授權時若出現未驗證警告，點「進階」→「前往…（不安全）」→ 允許，再把結尾是 /exec 的網址貼到上面。</li></ol></details><a class="sheet-link" id="sheetLink" target="_blank" rel="noopener noreferrer" hidden="">↗ 開啟 Google 試算表</a></div><div class="modal-foot"><button type="button" class="btn ghost danger" id="syncOffBtn">中斷連線</button><div class="modal-foot-right"><button type="button" class="btn" id="syncLinkBtn">複製其他裝置的連結</button><button type="button" class="btn primary" id="syncSaveBtn">儲存並同步</button></div></div></dialog>
+<dialog id="syncDialog"><div class="modal-head"><h2>☁ 雲端同步</h2><button class="icon-btn" type="button" id="closeSyncDlg" aria-label="關閉">×</button></div><div class="modal-body"><p class="hint" style="margin:0 0 12px">輸入同步密碼後，這台裝置就能修改清單，修改會自動寫進 Google 試算表。網址已經填好，不用改。</p><div class="field" style="margin-bottom:10px"><label for="syncUrl">網頁應用程式網址</label><input id="syncUrl" type="url" placeholder="https://script.google.com/macros/s/…/exec"></div><div class="field"><label for="syncPw">密碼（要和程式碼裡設定的一樣）</label><input id="syncPw" type="password" autocomplete="off"></div><details style="margin-top:12px"><summary class="hint" style="cursor:pointer">還沒有網址？設定步驟</summary><ol class="hint" style="padding-left:18px;margin:8px 0 0"><li>開啟你的 Google 試算表 → 擴充功能 → Apps Script。</li><li>貼上 apps-script-Code.gs 的全部內容，改掉密碼並存檔。</li><li>部署 → 新增部署作業 → 網頁應用程式；執行身分選「我」，誰可以存取選「所有人」。</li><li>授權時若出現未驗證警告，點「進階」→「前往…（不安全）」→ 允許，再把結尾是 /exec 的網址貼到上面。</li></ol></details><div class="warn" id="syncMsg" role="alert" hidden=""></div><a class="sheet-link" id="sheetLink" target="_blank" rel="noopener noreferrer" hidden="">↗ 開啟 Google 試算表</a></div><div class="modal-foot"><button type="button" class="btn ghost danger" id="syncOffBtn">中斷連線</button><div class="modal-foot-right"><button type="button" class="btn" id="syncLinkBtn">複製其他裝置的連結</button><button type="button" class="btn primary" id="syncSaveBtn">儲存並同步</button></div></div></dialog>
 <dialog id="tagDialog"><div class="modal-head"><h2>管理分類與標籤</h2><button class="icon-btn" type="button" id="closeTagDlg" aria-label="關閉">×</button></div><div class="modal-body"><p class="hint" style="margin:0 0 12px">直接改名即可自動儲存。每個品項只屬於一個分類；刪除分類後，裡面的品項會移到「未分類」。預設標籤只能改名，不能刪除。</p><h3 class="mg-h">分類</h3><div id="catList"></div><div class="tag-row"><input id="newCatInput" maxlength="16" placeholder="新增分類，按 Enter"><button class="btn primary small" type="button" id="addCatBtn">＋ 新增</button></div><h3 class="mg-h">狀態／成員標籤</h3><div id="tagList"></div><div class="tag-row"><input id="newTagInput" maxlength="12" placeholder="新增標籤，按 Enter"><button class="btn primary small" type="button" id="addTagBtn">＋ 新增</button></div></div></dialog>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script type="application/json" id="embeddedData">null</script>
@@ -102,8 +107,10 @@
   // 副本使用自己的儲存空間，不會蓋掉原本的清單，也不會自動連雲端
   const KEY_SUFFIX=snapshot?'-copy-'+snapshot.savedAt:'';
   const STORAGE_KEY='k-shopping-list-editor-v1'+KEY_SUFFIX;
-  // 選填：把 Apps Script 的 /exec 網址貼在引號裡，新裝置就只要輸入密碼。（密碼千萬不要寫在這個檔案裡）
-  const DEFAULT_SYNC_URL='';
+  // Apps Script 的 /exec 網址：打開網頁的人用它讀取最新清單；要修改仍需密碼。（密碼千萬不要寫在這個檔案裡）
+  const DEFAULT_SYNC_URL='https://script.google.com/macros/s/AKfycbwmiEJzici1i_HIAEm4czyjpjK0Y9ZdePPh3WnzSyVebM-jZ-j8XN_grSi8FtXq3e01Zg/exec';
+  const VIEW_KEY='k-shopping-view-v1';
+  let view=false,viewSeq=0,viewShown=false,emptyNote='';
   const NO_CAT='未分類',CAT_COLORS=['#a8605c','#4f7899','#85639c','#4f8066','#a6762f','#ac5777','#3f8583','#85694a','#6169a6','#707f38'];
   let migratedCount=0;
     const defaultCategories=['Olive Young必買','醫美','美國音波','日用消耗品','保養品','化妝品','食品','衣服','已經有的'];
@@ -156,22 +163,60 @@
     try{const p=raw?JSON.parse(raw):snapshot&&snapshot.data;if(p){if(Array.isArray(p.items)&&Array.isArray(p.categories)){setTags(p.tags);const cats=[...p.categories.filter(x=>typeof x==='string')];const items=p.items.map(normalizeItem);items.forEach(x=>{if(!cats.includes(x.category))cats.push(x.category)});return {categories:cats,items,settings:{krwToTwdPer1000:numeric(p.settings?.krwToTwdPer1000)??24},tags:tagOptions.map(a=>[...a])}}}}catch(e){console.warn('讀取本機清單失敗',e)}
     return {categories:[...defaultCategories],items:initialItems.map(normalizeItem),settings:{krwToTwdPer1000:24},tags:tagOptions.map(a=>[...a])};
   }
-  const freshStart=!snapshot&&(()=>{try{return !localStorage.getItem(STORAGE_KEY)}catch(e){return true}})();let state=loadState();
+  const hasLocal=()=>{try{return !!localStorage.getItem(STORAGE_KEY)}catch(e){return false}};
+  let freshStart=!snapshot&&!hasLocal(),state=loadState();
   function savePage(){const now=new Date(),two=n=>String(n).padStart(2,'0'),stamp=`${now.getFullYear()}-${two(now.getMonth()+1)}-${two(now.getDate())}-${two(now.getHours())}${two(now.getMinutes())}`;const json=JSON.stringify({savedAt:now.toISOString(),data:{...state,tags:tagOptions.map(a=>[...a])}}).replace(/</g,'\\u003c');const html=PAGE_SOURCE.replace(/(<script type="application\/json" id="embeddedData">)[\s\S]*?(<\/script>)/,(m,open,close)=>open+json+close);const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}));a.download='korea-shopping-page-'+stamp+'.html';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);showToast('已下載整份網頁（含目前清單）')}
   function showToast(message){const el=$('toast');el.textContent=message;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2300)}
-  function saveState(message){state.tags=tagOptions.map(a=>[...a]);try{localStorage.setItem(STORAGE_KEY,JSON.stringify(state))}catch(e){showToast(sync.url?'本機無法儲存，改以雲端保存':'儲存失敗，請先匯出備份');if(!sync.url)return}touched=true;schedulePush();render();if(message)showToast(message)}
+  function saveState(message){if(view)return;state.tags=tagOptions.map(a=>[...a]);try{localStorage.setItem(STORAGE_KEY,JSON.stringify(state))}catch(e){showToast(sync.url?'本機無法儲存，改以雲端保存':'儲存失敗，請先匯出備份');if(!sync.url)return}touched=true;schedulePush();render();if(message)showToast(message)}
   function rate(){return numeric(state.settings.krwToTwdPer1000)||24}
   function calcTwd(krw){return numeric(krw)===null?null:Math.round(krw*rate()/1000)}
   function calcKrw(twd){return numeric(twd)===null?null:Math.round(twd*1000/rate())}
   function formatPair(krw,twd){const a=numeric(krw),b=numeric(twd);if(a===null&&b===null)return '';return `₩${a===null?'—':money(a)} ／ NT$${b===null?'—':money(b)}`}
   const saveSync=()=>{try{localStorage.setItem(SYNC_KEY,JSON.stringify(sync))}catch(e){}},setSync=t=>{$('syncBtn').textContent=t},hm=()=>new Date().toTimeString().slice(0,5);
   const useCloud=m=>confirm(m+'\n\n按「確定」＝載入雲端版本\n按「取消」＝改用這台的資料')||!confirm('再確認一次：要用這台的資料覆蓋雲端嗎？雲端目前的資料會消失。\n按「取消」＝改載入雲端版本。');
-  async function api(body){const r=await fetch(sync.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({p:sync.pw,...body})});const j=await r.json();if(/^https:\/\/docs\.google\.com\/spreadsheets\//.test(j.sheet||''))sync.sheet=j.sheet;return j}
+  async function post(url,body){const stop=new AbortController(),timer=setTimeout(()=>stop.abort(),20000);try{const r=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body),signal:stop.signal});return await r.json()}finally{clearTimeout(timer)}}
+  async function api(body){const j=await post(sync.url,{p:sync.pw,...body});if(/^https:\/\/docs\.google\.com\/spreadsheets\//.test(j.sheet||''))sync.sheet=j.sheet;return j}
   const syncError=e=>e.message==='password'?'同步密碼不正確':e.message==='setup'?'請先在 Apps Script 改掉預設密碼並重新部署':'同步失敗，請確認網址、密碼與網路';
-  function applyState(p){setTags(p.tags);const cats=[...new Set((p.categories||[]).filter(x=>typeof x==='string'))];const items=(p.items||[]).filter(x=>x&&typeof x.name==='string').map(normalizeItem);items.forEach(x=>{if(!cats.includes(x.category))cats.push(x.category)});state={categories:cats,items,settings:{krwToTwdPer1000:numeric(p.settings?.krwToTwdPer1000)??24}};state.tags=tagOptions.map(a=>[...a]);try{localStorage.setItem(STORAGE_KEY,JSON.stringify(state))}catch(e){}render()}
+  function applyState(p,persist=true){setTags(p.tags);const cats=[...new Set((p.categories||[]).filter(x=>typeof x==='string'))];const items=(p.items||[]).filter(x=>x&&typeof x.name==='string').map(normalizeItem);items.forEach(x=>{if(!cats.includes(x.category))cats.push(x.category)});state={categories:cats,items,settings:{krwToTwdPer1000:numeric(p.settings?.krwToTwdPer1000)??24}};state.tags=tagOptions.map(a=>[...a]);if(persist)try{localStorage.setItem(STORAGE_KEY,JSON.stringify(state))}catch(e){}render()}
   function schedulePush(){if(!sync.url)return;rev++;sync.dirty=true;saveSync();setSync('☁ 待同步…');clearTimeout(syncTimer);syncTimer=setTimeout(push,1200)}
   async function push(){if(!sync.url||syncBusy)return;syncBusy=true;const my=rev;try{let r=await api({action:'save',data:state,base:sync.at||''});if(r.conflict){if(useCloud('雲端有另一台裝置的較新資料。')){syncBusy=false;sync.dirty=false;await pull();return}r=await api({action:'save',data:state,base:r.at})}if(r.error)throw new Error(r.error);sync.at=r.at;if(rev===my){sync.dirty=false;setSync('☁ 已同步 '+hm())}saveSync();if(rev!==my)schedulePush()}catch(e){setSync('⚠ 同步失敗（點此檢查）');showToast(syncError(e));console.warn(e)}finally{syncBusy=false}}
-  async function pull(){if(!sync.url)return;setSync('☁ 連線中…');try{const r=await api({action:'load'});if(r.error)throw new Error(r.error);if(r.empty){await push();return}if(r.at!==sync.at){if((sync.dirty||(!sync.at&&(touched||!freshStart)))&&!useCloud('雲端已有資料。')){sync.at=r.at;saveSync();await push();return}applyState(r.data);sync.at=r.at;sync.dirty=false;saveSync();setSync('☁ 已同步 '+hm());showToast('已載入雲端資料');return}if(sync.dirty){await push();return}saveSync();setSync('☁ 已同步 '+hm())}catch(e){setSync('⚠ 同步失敗（點此檢查）');showToast(syncError(e));console.warn(e)}}
+  async function pull(){if(!sync.url)return;setSync('☁ 連線中…');try{const r=await api({action:'load'});if(r.error)throw new Error(r.error);if(r.empty){await push();return}if(r.at!==sync.at){if((sync.dirty||(!sync.at&&(touched||!freshStart)))&&!useCloud('雲端已有資料。')){sync.at=r.at;saveSync();await push();return}applyState(r.data);sync.at=r.at;sync.dirty=false;saveSync();setSync('☁ 已同步 '+hm());showToast('已載入雲端資料');return}if(sync.dirty){await push();return}saveSync();setSync('☁ 已同步 '+hm())}catch(e){showToast(syncError(e));console.warn(e);if(e.message==='password'&&!sync.at&&!sync.dirty&&!hasLocal()&&canView(true)){forgetSync();enterView();return}setSync('⚠ 同步失敗（點此檢查）')}}
+  /* ---------- 瀏覽模式：讀取雲端清單來看，不寫入這台裝置的清單 ---------- */
+  const canView=ignoreSync=>!snapshot&&!!DEFAULT_SYNC_URL&&(ignoreSync||!sync.url);
+  const forgetSync=()=>{sync={};try{localStorage.removeItem(SYNC_KEY)}catch(e){}};
+  const VIEW_HELP='要修改請按右上角「🔒 輸入密碼編輯」。';
+  function viewNote(text,retry){const n=$('viewNote');n.textContent=text;n.hidden=!text;if(retry){const b=document.createElement('button');b.type='button';b.className='link-btn';b.textContent='重新載入';b.addEventListener('click',()=>{viewNote('正在重新載入…');refreshView()});n.append(b)}}
+  function lockEditing(on){view=on;document.body.classList.toggle('viewing',on);$('exchangeRate').disabled=on;$('syncOffBtn').hidden=$('syncLinkBtn').hidden=!sync.url}
+  function showStorageWarn(){$('storageWarn').hidden=storageOk||!!sync.url||view}
+  function enterView(){
+    openPickerId=null;lockEditing(true);setSync('🔒 輸入密碼編輯');showStorageWarn();
+    let c=null;try{c=JSON.parse(localStorage.getItem(VIEW_KEY))}catch(e){}
+    viewShown=!!(c&&c.data);emptyNote=viewShown?'':'正在載入最新清單…';
+    applyState(viewShown?c.data:{items:[],categories:[]},false);
+    viewNote(viewShown?'正在更新清單…':'瀏覽模式：正在向雲端讀取清單，可能需要幾秒鐘。');
+    refreshView();
+  }
+  // 離開瀏覽模式，換回這台裝置自己的清單
+  function leaveView(){viewSeq++;lockEditing(false);emptyNote='';viewNote('');setTags(null);state=loadState();setSync('☁ 雲端同步');showStorageWarn();render()}
+  async function refreshView(){
+    const my=++viewSeq;
+    try{
+      const r=await post(DEFAULT_SYNC_URL,{action:'view'});
+      if(!view||my!==viewSeq)return;
+      if(r.empty){leaveView();viewNote('雲端還沒有清單，目前顯示的是這台裝置裡的內容。請先在有清單的那台裝置完成同步。');return}
+      if(r.error||!r.data)throw new Error(r.error||'bad data');
+      viewShown=true;emptyNote='';applyState(r.data,false);
+      try{localStorage.setItem(VIEW_KEY,JSON.stringify({time:Date.now(),data:r.data}))}catch(e){}
+      viewNote('瀏覽模式：這是雲端上的最新清單（'+hm()+' 讀取）。'+VIEW_HELP);
+    }catch(e){
+      if(!view||my!==viewSeq)return;
+      console.warn(e);
+      const why=e.message==='password'?'雲端的「瀏覽」功能還沒開啟（Apps Script 要加上新程式並部署「新版本」）。':'目前連不上雲端。';
+      if(hasLocal()){leaveView();viewNote(why+'先顯示這台裝置裡的舊資料，可能不是最新的。重新整理網頁可以再試一次。');return}
+      if(viewShown){viewNote(why+'先顯示上次讀到的清單。',true);return}
+      emptyNote='清單載入失敗';render();viewNote(why,true);
+    }
+  }
   const catColor=c=>{if(c===NO_CAT)return '#8f8580';const i=state.categories.filter(x=>x!==NO_CAT).indexOf(c);return CAT_COLORS[(i<0?0:i)%CAT_COLORS.length]};
   const ensureCat=c=>{if(!state.categories.includes(c))state.categories.push(c)};
   function fillCatSelect(sel,value){sel.innerHTML='';const cats=state.categories.includes(NO_CAT)?state.categories:[...state.categories,NO_CAT];cats.forEach(c=>sel.add(new Option(c,c)));sel.value=cats.includes(value)?value:NO_CAT}
@@ -185,9 +230,9 @@
     const inCat=state.items.filter(x=>!catFilter||x.category===catFilter),btn=(text,cls)=>{const b=document.createElement('button');b.type='button';b.className=cls;b.textContent=text;tf.append(b);return b};
     tagOptions.forEach(([k,l])=>{const on=tagFilter.has(k),b=btn(`${l} ${inCat.filter(x=>x.tags.includes(k)).length}`,'tab'+(on?' active':''));b.dataset.tag=k;b.setAttribute('aria-pressed',String(on))});
     if(tagFilter.size)btn('✕ 清除標籤','link-btn').addEventListener('click',()=>{tagFilter.clear();render()});
-    btn('⚙ 管理','link-btn').addEventListener('click',openTagDialog);
+    btn('⚙ 管理','link-btn manage-tags').addEventListener('click',openTagDialog);
   }
-  function openTagDialog(){renderTagList();$('tagDialog').showModal()}
+  function openTagDialog(){if(view)return;renderTagList();$('tagDialog').showModal()}
   function mgRow(label,rename,del){const row=document.createElement('div');row.className='tag-row';const inp=document.createElement('input');inp.value=label;inp.maxLength=16;inp.setAttribute('aria-label','名稱');inp.addEventListener('change',()=>{const v=inp.value.trim();if(!v||!rename(v)){inp.value=label;showToast('名稱不可空白或重複');return}renderTagList()});row.append(inp);if(del){const d=document.createElement('button');d.type='button';d.className='btn small danger';d.textContent='刪除';d.addEventListener('click',()=>{if(del())renderTagList()});row.append(d)}else row.append(Object.assign(document.createElement('span'),{className:'hint',textContent:'預設'}));return row}
   function renderTagList(){const c=$('catList'),t=$('tagList');c.innerHTML='';t.innerHTML='';state.categories.forEach(cat=>c.append(mgRow(cat,v=>renameCat(cat,v),()=>deleteCat(cat))));tagOptions.forEach(([k,l])=>t.append(mgRow(l,v=>renameTag(k,v),builtin.some(b=>b[0]===k)?null:()=>deleteTag(k))))}
   function addTag(){const v=$('newTagInput').value.trim();if(!v)return;if(tagOptions.some(o=>o[1]===v)){showToast('已有相同名稱的標籤');return}tagOptions.push(['t'+Date.now().toString(36),v]);$('newTagInput').value='';saveState('已新增標籤「'+v+'」');renderTagList()}
@@ -207,10 +252,10 @@
   function sortItems(list){const idx=new Map(state.items.map((x,i)=>[x,i])),ci=x=>{const i=state.categories.indexOf(x.category);return i<0?999:i},est=x=>estTwd(x)??-1;const by={smart:(a,b)=>rank(a)-rank(b)||ci(a)-ci(b)||idx.get(a)-idx.get(b),cat:(a,b)=>ci(a)-ci(b)||rank(a)-rank(b)||idx.get(a)-idx.get(b),new:(a,b)=>idx.get(b)-idx.get(a),price:(a,b)=>est(b)-est(a)||idx.get(a)-idx.get(b)};return [...list].sort(by[sortMode]||by.cat)}
   function getFilteredItems(){const q=$('searchInput').value.trim().toLowerCase();return sortItems(state.items.filter(item=>{if(catFilter&&item.category!==catFilter)return false;if(tagFilter.size&&!item.tags.some(t=>tagFilter.has(t)))return false;return !q||[item.name,item.original,item.note,item.category,item.tags.map(t=>tagLabel(t)).join(' ')].join(' ').toLowerCase().includes(q)}))}
   function createPill(text,cls){const p=document.createElement('span');p.className='pill '+cls;p.textContent=text;return p}
-  function render(){updateStats();renderTabs();$('sortSelect').value=sortMode;const list=getFilteredItems(),root=$('listRoot');$('listCount').textContent=`${list.length} 項`;root.innerHTML='';if(!list.length){root.innerHTML='<div class="empty">沒有符合條件的品項。<br><br>可以調整搜尋條件，或新增一個品項。</div>';return}const mkGrid=()=>{const g=document.createElement('div');g.className='cards';root.append(g);return g};if(sortMode==='cat'){let cur=null,g=null;list.forEach(it=>{if(it.category!==cur){cur=it.category;const group=list.filter(x=>x.category===cur),sum=group.reduce((a,x)=>a+(estTwd(x)??0),0),h=document.createElement('h3');h.className='group-head';h.style.setProperty('--cat',catColor(cur));h.append(document.createTextNode(cur),Object.assign(document.createElement('small'),{textContent:`${group.length} 項`+(sum?` · 預估 NT$${money(sum)}`:'')}));root.append(h);g=mkGrid()}g.append(makeItemCard(it))});return}const g=mkGrid();list.forEach(item=>g.append(makeItemCard(item)))}
+  function render(){updateStats();renderTabs();$('sortSelect').value=sortMode;const list=getFilteredItems(),root=$('listRoot');$('listCount').textContent=`${list.length} 項`;root.innerHTML='';if(!list.length){root.innerHTML='<div class="empty">'+(emptyNote||(view?'沒有符合條件的品項。':'沒有符合條件的品項。<br><br>可以調整搜尋條件，或新增一個品項。'))+'</div>';return}const mkGrid=()=>{const g=document.createElement('div');g.className='cards';root.append(g);return g};if(sortMode==='cat'){let cur=null,g=null;list.forEach(it=>{if(it.category!==cur){cur=it.category;const group=list.filter(x=>x.category===cur),sum=group.reduce((a,x)=>a+(estTwd(x)??0),0),h=document.createElement('h3');h.className='group-head';h.style.setProperty('--cat',catColor(cur));h.append(document.createTextNode(cur),Object.assign(document.createElement('small'),{textContent:`${group.length} 項`+(sum?` · 預估 NT$${money(sum)}`:'')}));root.append(h);g=mkGrid()}g.append(makeItemCard(it))});return}const g=mkGrid();list.forEach(item=>g.append(makeItemCard(item)))}
   function makeItemCard(item){
     const card=document.createElement('article');card.className='item';card.style.setProperty('--cat',catColor(item.category));const thumb=document.createElement('div');thumb.className='thumb';if(safeUrl(item.image)){const img=document.createElement('img');img.src=safeUrl(item.image);img.alt=item.name+' 商品縮圖';img.loading='lazy';img.onerror=()=>{thumb.innerHTML='♡'};thumb.append(img)}else thumb.textContent='♡';
-    const main=document.createElement('div');main.className='item-main';const top=document.createElement('div');top.className='item-top';const titleBox=document.createElement('div');titleBox.style.minWidth='0';if(sortMode!=='cat')titleBox.append(Object.assign(document.createElement('div'),{className:'cat-label',textContent:item.category}));const name=document.createElement('h3');name.className='item-name';name.textContent=item.name;name.title='點擊編輯';name.addEventListener('click',()=>openItemDialog(item.id));titleBox.append(name);if(item.original){const orig=document.createElement('div');orig.className='item-original';orig.textContent=item.original;titleBox.append(orig)}const edit=document.createElement('button');edit.className='card-edit';edit.type='button';edit.textContent='編輯';edit.addEventListener('click',()=>openItemDialog(item.id));top.append(titleBox,edit);main.append(top);
+    const main=document.createElement('div');main.className='item-main';const top=document.createElement('div');top.className='item-top';const titleBox=document.createElement('div');titleBox.style.minWidth='0';if(sortMode!=='cat')titleBox.append(Object.assign(document.createElement('div'),{className:'cat-label',textContent:item.category}));const name=document.createElement('h3');name.className='item-name';name.textContent=item.name;if(!view)name.title='點擊編輯';name.addEventListener('click',()=>openItemDialog(item.id));titleBox.append(name);if(item.original){const orig=document.createElement('div');orig.className='item-original';orig.textContent=item.original;titleBox.append(orig)}const edit=document.createElement('button');edit.className='card-edit';edit.type='button';edit.textContent='編輯';edit.addEventListener('click',()=>openItemDialog(item.id));top.append(titleBox,edit);main.append(top);
 
     const tags=document.createElement('div');tags.className='chip-group';tagOptions.forEach(([k,l])=>{if(item.tags.includes(k))tags.append(createPill(l,pillCls(k)))});const open=openPickerId===item.id,tb=document.createElement('button');tb.type='button';tb.className='tag-add';tb.textContent=open?'✓ 完成':'分類／標籤';tb.title='快速更改分類與標籤';tb.addEventListener('click',()=>{openPickerId=open?null:item.id;render()});tags.append(tb);main.append(tags);
     if(open){const pk=document.createElement('div');pk.className='tag-picker';const cl=document.createElement('label');cl.className='pick-cat';const sel=document.createElement('select');fillCatSelect(sel,item.category);sel.addEventListener('change',()=>{item.category=sel.value;ensureCat(sel.value);saveState('已移到「'+sel.value+'」')});cl.append(document.createTextNode('分類'),sel);pk.append(cl);const r=document.createElement('div');r.className='tag-filters';r.style.margin='8px 0 4px';r.append(Object.assign(document.createElement('span'),{className:'tg-cap',textContent:'標籤'}));tagOptions.forEach(([k,l])=>{const c=document.createElement('button');c.type='button';c.className='tag-pick'+(item.tags.includes(k)?' on':'');c.textContent=l;c.addEventListener('click',()=>{item.tags=item.tags.includes(k)?item.tags.filter(t=>t!==k):[...item.tags,k];saveState()});r.append(c)});pk.append(r);const mg=document.createElement('button');mg.type='button';mg.className='link-btn';mg.style.paddingLeft='0';mg.textContent='⚙ 管理分類與標籤';mg.addEventListener('click',openTagDialog);pk.append(mg);main.append(pk)}
@@ -221,6 +266,7 @@
   function buildChecks(containerId,options,selected,prefix){const root=$(containerId);root.innerHTML='';options.forEach(([key,label])=>{const lab=document.createElement('label');lab.className='check-option';const cb=document.createElement('input');cb.type='checkbox';cb.value=key;cb.checked=selected.includes(key);cb.id=prefix+'-'+key;lab.htmlFor=cb.id;lab.append(cb,document.createTextNode(label));root.append(lab)})}
   function checkedValues(containerId){return [...$(containerId).querySelectorAll('input:checked')].map(x=>x.value)}
   function openItemDialog(id=null,preferredCategory=''){
+    if(view){showToast('目前是瀏覽模式，要修改請先輸入密碼');return}
     const item=id?state.items.find(x=>x.id===id):null;$('dialogTitle').textContent=item?'編輯品項':'新增品項';$('itemId').value=item?.id||'';
     fillCatSelect($('itemCategory'),item?.category||catFilter||NO_CAT);buildChecks('tagChecks',tagOptions,item?.tags||(tagFilter.size?[...tagFilter]:['buy']),'tag');
 
@@ -254,19 +300,35 @@
   $('importBtn').addEventListener('click',()=>$('importFile').click());$('importFile').addEventListener('change',async e=>{const file=e.target.files?.[0];if(!file)return;try{const p=JSON.parse(await file.text());if(!Array.isArray(p.categories)||!Array.isArray(p.items))throw new Error('格式錯誤');if(!confirm(`匯入將取代目前清單（${state.items.length} 個品項），確定繼續？`))return;setTags(p.tags);const cats=[...new Set(p.categories.filter(x=>typeof x==='string'))];const items=p.items.filter(x=>x&&typeof x.name==='string').map(normalizeItem);items.forEach(x=>{if(!cats.includes(x.category))cats.push(x.category)});state={categories:cats,items,settings:{krwToTwdPer1000:numeric(p.settings?.krwToTwdPer1000)??24}};saveState('備份已匯入')}catch(e){showToast('匯入失敗：請確認備份 JSON 格式')}finally{e.target.value=''}});
   $('resetBtn').addEventListener('click',()=>{if(!confirm('確定還原成原始清單？目前編輯內容會被覆蓋，建議先匯出備份。'))return;setTags(null);state={categories:[...defaultCategories],items:initialItems.map(normalizeItem),settings:{krwToTwdPer1000:24}};catFilter='';tagFilter.clear();$('searchInput').value='';saveState('已還原初始清單')});
   $('manageTagsInModal').addEventListener('click',openTagDialog);$('closeTagDlg').addEventListener('click',()=>$('tagDialog').close());$('addTagBtn').addEventListener('click',addTag);$('newTagInput').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addTag()}});$('tagDialog').addEventListener('close',()=>{if($('itemDialog').open){fillCatSelect($('itemCategory'),$('itemCategory').value);buildChecks('tagChecks',tagOptions,checkedValues('tagChecks'),'tag')}});
-  $('syncBtn').addEventListener('click',()=>{$('syncUrl').value=sync.url||DEFAULT_SYNC_URL;$('syncPw').value=sync.pw||'';const a=$('sheetLink');a.hidden=!sync.sheet;if(sync.sheet)a.href=sync.sheet;$('syncDialog').showModal()});$('closeSyncDlg').addEventListener('click',()=>$('syncDialog').close());
-  $('syncSaveBtn').addEventListener('click',async()=>{const u=safeUrl($('syncUrl').value.trim()),p=$('syncPw').value;if(!/script\.google\.com\/macros\/s\//.test(u)||!p){showToast('請填入正確的網址與密碼');return}sync={url:u,pw:p,at:'',dirty:false};saveSync();$('syncDialog').close();await pull()});
-  $('syncOffBtn').addEventListener('click',()=>{if(!confirm('中斷雲端同步？目前資料仍會保留在這台裝置。'))return;sync={};try{localStorage.removeItem(SYNC_KEY)}catch(e){}setSync('☁ 雲端同步');$('syncDialog').close()});
-  document.addEventListener('visibilitychange',()=>{if(!sync.url)return;if(document.hidden){if(sync.dirty){clearTimeout(syncTimer);push()}}else if(!sync.dirty)pull()});
+  $('syncBtn').addEventListener('click',()=>{$('syncUrl').value=sync.url||DEFAULT_SYNC_URL;$('syncPw').value=sync.pw||'';syncMsg('');$('syncOffBtn').hidden=$('syncLinkBtn').hidden=!sync.url;const a=$('sheetLink');a.hidden=!sync.sheet;if(sync.sheet)a.href=sync.sheet;$('syncDialog').showModal()});$('closeSyncDlg').addEventListener('click',()=>$('syncDialog').close());
+  function syncMsg(text){const m=$('syncMsg');m.textContent=text;m.hidden=!text}
+  async function connect(){
+    const u=safeUrl($('syncUrl').value.trim()),p=$('syncPw').value,btn=$('syncSaveBtn');
+    if(!/script\.google\.com\/macros\/s\//.test(u)||!p){syncMsg('請填入正確的網址與密碼');return}
+    if(btn.disabled)return;btn.disabled=true;btn.textContent='確認中…';syncMsg('');
+    // 先確認密碼正確，才換掉原本的設定
+    try{const r=await post(u,{p,action:'load'});if(r.error)throw new Error(r.error)}
+    catch(e){syncMsg(syncError(e));console.warn(e);return}
+    finally{btn.disabled=false;btn.textContent='儲存並同步'}
+    if(!$('syncDialog').open)return;
+    $('syncDialog').close();if(view)leaveView();viewNote('');
+    freshStart=!snapshot&&!hasLocal();sync={url:u,pw:p,at:'',dirty:false};saveSync();showStorageWarn();
+    await pull();
+  }
+  $('syncSaveBtn').addEventListener('click',connect);$('syncPw').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();connect()}});
+  $('syncOffBtn').addEventListener('click',()=>{if(!confirm('中斷雲端同步？這台裝置會回到只能瀏覽，原本的資料仍保留。'))return;clearTimeout(syncTimer);forgetSync();$('syncDialog').close();if(canView())enterView();else setSync('☁ 雲端同步')});
+  document.addEventListener('visibilitychange',()=>{if(view){if(!document.hidden)refreshView();return}if(!sync.url)return;if(document.hidden){if(sync.dirty){clearTimeout(syncTimer);push()}}else if(!sync.dirty)pull()});
   $('addCatBtn').addEventListener('click',addCat);$('newCatInput').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addCat()}});
   render();
   if(snapshot){const n=$('copyNote');n.textContent=`這是 ${new Date(snapshot.savedAt).toLocaleString('zh-TW',{hour12:false})} 儲存的網頁副本（請勿上傳到 GitHub）。之後線上網站的修改不會出現在這裡。`;n.hidden=false}
   if(migratedCount)showToast(`${migratedCount} 個品項原有多個分類：保留一個，其餘轉成標籤`);
 
-  {let ok=true;try{localStorage.setItem('__t','1');ok=localStorage.getItem('__t')==='1';localStorage.removeItem('__t')}catch(e){ok=false}if(!ok&&!sync.url)$('storageWarn').hidden=false;try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}}
+  let storageOk=true;{try{localStorage.setItem('__t','1');storageOk=localStorage.getItem('__t')==='1';localStorage.removeItem('__t')}catch(e){storageOk=false}try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}}
   {const m=location.hash.match(/^#sync=(.+)$/);if(m){try{const c=JSON.parse(decodeURIComponent(m[1]));if(/script\.google\.com\/macros\/s\//.test(c.url||'')&&c.pw){sync={url:c.url,pw:c.pw,at:'',dirty:false};saveSync()}}catch(e){}history.replaceState(null,'',location.pathname+location.search)}}
   $('syncLinkBtn').addEventListener('click',async()=>{if(!sync.url){showToast('請先完成連線');return}const l=location.href.split('#')[0]+'#sync='+encodeURIComponent(JSON.stringify({url:sync.url,pw:sync.pw}));try{await navigator.clipboard.writeText(l);showToast('已複製。連結含密碼，只傳給自己')}catch(e){prompt('請複製這個連結（含密碼，只傳給自己）：',l)}});
   window.addEventListener('beforeunload',e=>{if(sync.url&&sync.dirty){e.preventDefault();e.returnValue=''}});
-  if(sync.url){setSync('☁ 連線中…');pull()}
+  showStorageWarn();
+  window.addEventListener('hashchange',()=>{if(location.hash.startsWith('#sync='))location.reload()});
+  if(sync.url){setSync('☁ 連線中…');pull()}else if(canView())enterView();
 })();
 </script></body></html>
